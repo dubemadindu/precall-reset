@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pre-Call Reset</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #C9A84C;
+    --gold-dim: rgba(201,168,76,0.3);
+    --dark: #0D0D1A;
+    --deep: #060610;
+    --white: #F0EAD6;
+    --muted: rgba(240,234,214,0.5);
+  }
+  body {
+    background: var(--deep);
+    color: var(--white);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    position: relative;
+  }
+  .bg-orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+  .bg-orb-1 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%); top: -100px; left: -100px; }
+  .bg-orb-2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(30,20,80,0.4) 0%, transparent 70%); bottom: -80px; right: -80px; }
+  .container { width: 100%; max-width: 620px; padding: 40px 24px; text-align: center; position: relative; z-index: 1; }
+  .screen { display: none; animation: fadeIn 0.8s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* START */
+  .eyebrow { font-size: 11px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; margin-bottom: 16px; }
+  .title-main { font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 300; line-height: 1.1; margin-bottom: 8px; }
+  .title-sub { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 22px; color: var(--gold); margin-bottom: 32px; }
+  .duration-badge { display: inline-block; border: 1px solid var(--gold-dim); color: var(--muted); font-size: 12px; letter-spacing: 2px; padding: 6px 18px; margin-bottom: 48px; }
+  .phase-list { list-style: none; margin-bottom: 48px; text-align: left; }
+  .phase-list li { display: flex; align-items: flex-start; gap: 16px; padding: 12px 0; border-bottom: 1px solid rgba(201,168,76,0.1); font-size: 14px; color: var(--muted); }
+  .phase-list li:last-child { border-bottom: none; }
+  .phase-num { color: var(--gold); font-size: 11px; letter-spacing: 2px; min-width: 32px; padding-top: 2px; }
+  .phase-info strong { display: block; color: var(--white); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .btn-start { background: var(--gold); color: var(--dark); border: none; font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; padding: 18px 56px; cursor: pointer; transition: all 0.3s ease; position: relative; overflow: hidden; }
+  .btn-start::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0.15); transform: translateX(-100%); transition: transform 0.3s ease; }
+  .btn-start:hover::after { transform: translateX(0); }
+  .btn-start:hover { transform: scale(1.02); }
+
+  /* BREATHING PHASE */
+  .phase-label { font-size: 10px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; margin-bottom: 20px; }
+  .phase-title { font-family: 'Cormorant Garamond', serif; font-size: 38px; font-weight: 300; margin-bottom: 6px; }
+  .phase-subtitle { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 17px; color: var(--gold); margin-bottom: 36px; }
+  .breath-wrap { position: relative; width: 220px; height: 220px; margin: 0 auto 36px; }
+  .breath-ring-outer { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--gold-dim); }
+  .breath-ring-inner { position: absolute; inset: 20px; border-radius: 50%; border: 2px solid var(--gold); opacity: 0.4; }
+  .breath-circle { position: absolute; inset: 36px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(201,168,76,0.35), rgba(201,168,76,0.08)); }
+  .breath-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .breath-action { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-style: italic; color: var(--white); margin-bottom: 4px; }
+  .breath-count { font-size: 36px; font-weight: 300; color: var(--gold); line-height: 1; font-family: 'Cormorant Garamond', serif; }
+  @keyframes pulseRing { 0%,100% { box-shadow: 0 0 0 0 rgba(201,168,76,0.2); } 50% { box-shadow: 0 0 0 16px rgba(201,168,76,0); } }
+  .pulsing { animation: pulseRing 2s ease infinite; }
+  .instruction-text { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-style: italic; color: var(--muted); max-width: 420px; margin: 0 auto 28px; line-height: 1.6; min-height: 56px; }
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 2px; color: var(--muted); margin-bottom: 8px; }
+  .progress-track { height: 2px; background: rgba(201,168,76,0.15); }
+  .progress-fill { height: 100%; background: var(--gold); transition: width 1s linear; width: 0%; }
+  .round-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 28px; flex-wrap: wrap; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(201,168,76,0.2); transition: background 0.4s ease; }
+  .dot.done { background: var(--gold); }
+  .dot.active { background: var(--white); }
+  .btn-skip { background: none; border: 1px solid rgba(201,168,76,0.3); color: var(--muted); font-family: 'Rajdhani', sans-serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; padding: 10px 28px; cursor: pointer; transition: all 0.3s ease; }
+  .btn-skip:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* PRIMING SCREEN */
+  #screen-priming { text-align: left; }
+  .priming-header { text-align: center; margin-bottom: 28px; }
+  .priming-eyebrow { font-size: 10px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; margin-bottom: 12px; }
+  .priming-title { font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 300; margin-bottom: 6px; }
+  .priming-sub { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold); font-size: 18px; }
+  .name-input-wrap { text-align: center; padding: 20px 0 8px; }
+  .name-label { font-size: 11px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; margin-bottom: 12px; display: block; }
+  .name-input { background: transparent; border: none; border-bottom: 1px solid var(--gold); color: var(--gold); font-family: 'Cormorant Garamond', serif; font-size: 26px; font-style: italic; text-align: center; padding: 8px 16px; width: 260px; outline: none; }
+  .name-input::placeholder { color: rgba(201,168,76,0.35); }
+  .priming-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(201,168,76,0.15); gap: 12px; flex-wrap: wrap; }
+  .speed-wrap { display: flex; align-items: center; gap: 10px; }
+  .speed-label { font-size: 10px; letter-spacing: 2px; color: var(--muted); }
+  .speed-btn { background: none; border: 1px solid rgba(201,168,76,0.3); color: var(--muted); font-family: 'Rajdhani', sans-serif; font-size: 11px; letter-spacing: 1px; padding: 6px 14px; cursor: pointer; transition: all 0.2s ease; }
+  .speed-btn.active-speed { border-color: var(--gold); color: var(--gold); }
+  .speed-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-begin-priming { background: var(--gold); color: var(--dark); border: none; font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; padding: 14px 32px; cursor: pointer; transition: all 0.3s ease; white-space: nowrap; }
+  .btn-begin-priming:hover { opacity: 0.88; transform: scale(1.02); }
+  .btn-pause { background: none; border: 1px solid rgba(201,168,76,0.4); color: var(--muted); font-family: 'Rajdhani', sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; padding: 10px 20px; cursor: pointer; transition: all 0.2s; }
+  .btn-pause:hover { border-color: var(--gold); color: var(--gold); }
+  hr.priming-divider { border: none; border-top: 1px solid rgba(201,168,76,0.12); margin: 16px 0; }
+  .priming-body { margin-top: 28px; }
+  .priming-line { font-family: 'Cormorant Garamond', serif; font-size: 19px; line-height: 1.7; color: rgba(240,234,214,0.12); padding: 5px 0; transition: color 0.5s ease, text-shadow 0.5s ease; }
+  .priming-line.active { color: var(--white); text-shadow: 0 0 24px rgba(201,168,76,0.25); }
+  .priming-line.past { color: rgba(240,234,214,0.38); }
+  .priming-line.gold-line.active { color: var(--gold); text-shadow: 0 0 24px rgba(201,168,76,0.5); }
+  .priming-line.gold-line.past { color: rgba(201,168,76,0.32); }
+  .priming-line.big-line { font-size: 24px; font-weight: 400; }
+  .priming-line.section-gap { margin-top: 12px; }
+  .priming-line.bullet { padding-left: 22px; }
+  .priming-line.bullet::before { content: '▸  '; color: var(--gold); font-size: 14px; }
+
+  /* END */
+  .end-glow { width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgba(201,168,76,0.25) 0%, transparent 70%); margin: 0 auto 32px; display: flex; align-items: center; justify-content: center; font-size: 52px; animation: endPulse 3s ease infinite; }
+  @keyframes endPulse { 0%,100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.08); opacity: 1; } }
+  .end-title { font-family: 'Cormorant Garamond', serif; font-size: 44px; font-weight: 300; margin-bottom: 8px; }
+  .end-sub { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold); font-size: 20px; margin-bottom: 40px; }
+  .end-affirmations { border-top: 1px solid var(--gold-dim); border-bottom: 1px solid var(--gold-dim); padding: 28px 0; margin-bottom: 40px; }
+  .affirmation { font-size: 15px; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; transition: color 0.5s ease; }
+  .affirmation.lit { color: var(--white); }
+  .name-reveal { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-style: italic; color: var(--gold); margin-top: 18px; }
+  .btn-reset { background: none; border: 1px solid var(--gold); color: var(--gold); font-family: 'Rajdhani', sans-serif; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; padding: 14px 40px; cursor: pointer; transition: all 0.3s ease; }
+  .btn-reset:hover { background: var(--gold); color: var(--dark); }
+</style>
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="container">
+
+  <!-- START -->
+  <div class="screen active" id="screen-start">
+    <p class="eyebrow">Pre-Call Protocol</p>
+    <h1 class="title-main">Reset.<br>Lock In.<br>Lead.</h1>
+    <p class="title-sub">Enter your power state.</p>
+    <div class="duration-badge">~5 MINUTES · FULLY GUIDED</div>
+    <ul class="phase-list">
+      <li><span class="phase-num">01</span><div class="phase-info"><strong>Wim Hof Power Breathing</strong>30 rapid breaths — flood your body with oxygen, release tension, activate peak state</div></li>
+      <li><span class="phase-num">02</span><div class="phase-info"><strong>Retention Hold</strong>Hold the exhale — access stillness, elevate focus, feel the calm beneath the energy</div></li>
+      <li><span class="phase-num">03</span><div class="phase-info"><strong>Dispenza Heart Coherence</strong>Breathe into your heart — become the guide, the leader, the certain one</div></li>
+      <li><span class="phase-num">04</span><div class="phase-info"><strong>Pre-Call Priming</strong>Read every line aloud — let each word land before their name drops in</div></li>
+    </ul>
+    <button class="btn-start" onclick="startProtocol()">Begin Reset</button>
+  </div>
+
+  <!-- BREATHING PHASE -->
+  <div class="screen" id="screen-phase">
+    <p class="phase-label" id="phase-label">Phase 01</p>
+    <h2 class="phase-title" id="phase-title">Power Breathing</h2>
+    <p class="phase-subtitle" id="phase-subtitle">Wim Hof Method</p>
+    <div class="round-dots" id="round-dots"></div>
+    <div class="breath-wrap">
+      <div class="breath-ring-outer" id="ring-outer"></div>
+      <div class="breath-ring-inner"></div>
+      <div class="breath-circle" id="breath-circle"></div>
+      <div class="breath-label">
+        <div class="breath-action" id="breath-action">Inhale</div>
+        <div class="breath-count" id="breath-count">—</div>
+      </div>
+    </div>
+    <p class="instruction-text" id="instruction-text"></p>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="phase-progress-label">BREATH 1 OF 30</span>
+        <span id="phase-time-left"></span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+    <button class="btn-skip" onclick="skipPhase()">Skip Phase →</button>
+  </div>
+
+  <!-- PRIMING -->
+  <div class="screen" id="screen-priming">
+    <div class="priming-header">
+      <p class="priming-eyebrow">Phase 04 — Pre-Call Priming</p>
+      <h2 class="priming-title">Step Into Your World</h2>
+      <p class="priming-sub">Read every line. Feel it. Mean it.</p>
+    </div>
+    <div class="name-input-wrap">
+      <span class="name-label">Who's coming in?</span>
+      <input class="name-input" id="caller-name" type="text" placeholder="Their name..." maxlength="40" />
+    </div>
+    <div class="priming-controls">
+      <div class="speed-wrap">
+        <span class="speed-label">PACE</span>
+        <button class="speed-btn active-speed" onclick="setSpeed(3500, this)">Slow</button>
+        <button class="speed-btn" onclick="setSpeed(2400, this)">Med</button>
+        <button class="speed-btn" onclick="setSpeed(1500, this)">Fast</button>
+      </div>
+      <button class="btn-pause" id="btn-pause" onclick="togglePause()" style="display:none">Pause</button>
+      <button class="btn-begin-priming" id="btn-begin-priming" onclick="startPriming()">Begin Priming ▶</button>
+    </div>
+    <div class="priming-body" id="priming-body"></div>
+  </div>
+
+  <!-- END -->
+  <div class="screen" id="screen-end">
+    <div class="end-glow">⚡</div>
+    <h2 class="end-title">You Are Ready.</h2>
+    <p class="end-sub">Locked in. Unshakable. Certain.</p>
+    <div class="end-affirmations">
+      <p class="affirmation" id="aff1">I AM THE GUIDE. I SET THE TONE.</p>
+      <p class="affirmation" id="aff2">MY ENERGY IS UNTOUCHABLE.</p>
+      <p class="affirmation" id="aff3">THEY ARE LUCKY TO BE ON THIS CALL.</p>
+      <p class="affirmation" id="aff4">THEY WILL SAY YES. THEY WILL COMMIT.</p>
+      <p class="name-reveal" id="name-reveal"></p>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">Run Again</button>
+  </div>
+
+</div>
+<script>
+const PRIMING_LINES = [
+  { text: "Right now, someone is about to step into my world on this call.", cls: "big-line" },
+  { text: "They are about to experience a shift — one that will change how they see their situation.", cls: "" },
+  { divider: true },
+  { text: "I AM EXCITED FOR THIS CALL.", cls: "big-line gold-line" },
+  { divider: true },
+  { text: "I have conversations every day. It's just like talking to people.", cls: "" },
+  { text: "They are lucky to buy from me.", cls: "gold-line" },
+  { divider: true },
+  { text: "How can I become 10x more comfortable being uncomfortable than the other person?", cls: "section-gap" },
+  { divider: true },
+  { text: "I am the guide. The leader. The force that moves them from hesitation to certainty.", cls: "big-line" },
+  { text: "I do not react to the small things they say. I follow my structure.", cls: "" },
+  { text: "I always pre-handle by finding what they invested into.", cls: "gold-line" },
+  { divider: true },
+  { text: "I set the tone. I control the rhythm. I move slowly — like I am in water.", cls: "section-gap" },
+  { text: "My energy dictates the pace of this conversation, and my energy is unshakable, and calm.", cls: "" },
+  { text: "Nothing they say, no hesitation, no objection will affect my internal peace.", cls: "" },
+  { text: "My emotional state is mine — locked in, untouchable.", cls: "gold-line" },
+  { divider: true },
+  { text: "I connect first. I bring them into my space.", cls: "section-gap big-line" },
+  { text: "I make them feel understood, valued, and heard.", cls: "" },
+  { text: "I lead them into a resourceful state — where they feel intelligent, reasonable, and empowered.", cls: "" },
+  { divider: true },
+  { text: "Then I guide them through the natural flow:", cls: "section-gap" },
+  { text: "Problem — I illuminate what's holding them back.", cls: "bullet" },
+  { text: "PRE-HANDLE what they invested into.", cls: "bullet gold-line" },
+  { text: "Solution — I paint the vision of what's possible.", cls: "bullet" },
+  { text: "Consequence — I make it clear what happens if they stay where they are.", cls: "bullet" },
+  { text: "Pillars — I present the foundation that makes this decision undeniable.", cls: "bullet" },
+  { divider: true },
+  { text: "I pre-handle objections — finances, spouse, timing.", cls: "section-gap" },
+  { text: "I dismantle doubt before it even has a chance to surface.", cls: "gold-line" },
+  { divider: true },
+  { text: "And then, when the moment comes, I close them with certainty.", cls: "section-gap big-line" },
+  { divider: true },
+  { text: "They are going to say YES.", cls: "big-line gold-line" },
+  { text: "They are going to commit.", cls: "big-line gold-line" },
+  { text: "They are going to make a decision that alters their trajectory.", cls: "gold-line" },
+  { text: "And they will pay $6,000 on this call.", cls: "big-line gold-line" },
+  { divider: true },
+  { text: "Let's have some fun. Let's lead.", cls: "big-line section-gap" },
+  { text: "Going to let __NAME__ in now.", cls: "big-line gold-line", nameSlot: true },
+];
+
+const PHASES = [
+  { label: 'PHASE 01', title: 'Power Breathing', subtitle: 'Wim Hof Method', rounds: 30, type: 'breathing', inhale: 1.5, exhale: 1.5,
+    instructions: ["Breathe in fully — fill from the belly up to the chest.","Let it flow. Don't force it, just surrender to the rhythm.","You're flooding your body with oxygen. Feel the energy rise.","Each breath clears the noise. Nothing exists but this moment.","You're halfway there. The tingling is normal — pure chemistry.","Almost done. Feel the calm power building inside you."] },
+  { label: 'PHASE 02', title: 'Retention Hold', subtitle: 'Stillness & Focus', rounds: 1, type: 'hold', holdDuration: 45,
+    instructions: ["Exhale fully and stop. Hold gently.","Feel the profound stillness beneath the silence.","Your mind is clearing. Your body is calm. You are present.","This is the space leaders operate from — zero noise, pure clarity.","Hold as long as comfortable. Then take a deep recovery breath."] },
+  { label: 'PHASE 03', title: 'Identity Reset', subtitle: 'Joe Dispenza — Heart Coherence', rounds: 6, type: 'coherence', inhale: 5, exhale: 5,
+    instructions: ["Place your awareness in your heart center. Breathe slowly.","With each inhale — feel CERTAINTY expanding in your chest.","With each exhale — release any trace of doubt or hesitation.","You are the guide. You are the leader. Feel it as already true.","They need what you have. This call will change their life.","You move slowly. You are unshakable. You are ready."] },
+];
+
+let currentPhaseIdx = 0, currentRound = 0;
+let phaseTimer = null, holdTimer = null, primingTimeout = null;
+let primingIdx = -1, primingSpeed = 3500, primingPaused = false;
+
+const $ = id => document.getElementById(id);
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); $(id).classList.add('active'); }
+function startProtocol() { currentPhaseIdx = 0; showScreen('screen-phase'); runPhase(PHASES[0]); }
+function skipPhase() { clearAllTimers(); nextPhase(); }
+function clearAllTimers() { clearTimeout(phaseTimer); clearInterval(holdTimer); clearTimeout(primingTimeout); phaseTimer = holdTimer = primingTimeout = null; }
+
+function nextPhase() {
+  currentPhaseIdx++;
+  if (currentPhaseIdx >= PHASES.length) { buildPrimingLines(); showScreen('screen-priming'); }
+  else { runPhase(PHASES[currentPhaseIdx]); }
+}
+
+function buildDots(total, current) {
+  const wrap = $('round-dots'); wrap.innerHTML = '';
+  for (let i = 0; i < Math.min(total, 30); i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < current ? ' done' : i === current ? ' active' : '');
+    wrap.appendChild(d);
+  }
+}
+
+function animateCircle(scale, dur) {
+  const c = $('breath-circle');
+  c.style.transition = `transform ${dur}s ease-in-out`;
+  c.style.transform = `scale(${scale})`;
+}
+
+function runPhase(phase) {
+  clearAllTimers(); currentRound = 0;
+  $('phase-label').textContent = phase.label;
+  $('phase-title').textContent = phase.title;
+  $('phase-subtitle').textContent = phase.subtitle;
+  $('ring-outer').classList.remove('pulsing');
+  $('ring-outer').style.borderColor = 'rgba(201,168,76,0.3)';
+  $('progress-fill').style.width = '0%';
+  $('phase-time-left').textContent = '';
+  if (phase.type === 'breathing') { buildDots(phase.rounds, 0); runBreathingRound(phase); }
+  else if (phase.type === 'hold') { buildDots(1, 0); runHoldPhase(phase); }
+  else if (phase.type === 'coherence') { buildDots(phase.rounds, 0); runCoherenceRound(phase); }
+}
+
+function runBreathingRound(phase) {
+  if (currentRound >= phase.rounds) { nextPhase(); return; }
+  const ii = Math.min(Math.floor((currentRound / phase.rounds) * phase.instructions.length), phase.instructions.length - 1);
+  $('instruction-text').textContent = phase.instructions[ii];
+  buildDots(phase.rounds, currentRound);
+  $('phase-progress-label').textContent = `BREATH ${currentRound + 1} OF ${phase.rounds}`;
+  $('breath-action').textContent = 'Inhale'; $('breath-count').textContent = '';
+  animateCircle(1.18, phase.inhale);
+  $('ring-outer').style.borderColor = 'rgba(201,168,76,0.5)';
+  phaseTimer = setTimeout(() => {
+    $('breath-action').textContent = 'Exhale';
+    animateCircle(0.88, phase.exhale);
+    $('ring-outer').style.borderColor = 'rgba(201,168,76,0.2)';
+    $('progress-fill').style.width = ((currentRound + 1) / phase.rounds * 100) + '%';
+    phaseTimer = setTimeout(() => { currentRound++; runBreathingRound(phase); }, phase.exhale * 1000);
+  }, phase.inhale * 1000);
+}
+
+function runHoldPhase(phase) {
+  $('breath-action').textContent = 'Exhale & Hold'; $('breath-count').textContent = '';
+  $('instruction-text').textContent = phase.instructions[0];
+  animateCircle(0.7, 1.5);
+  $('ring-outer').classList.add('pulsing');
+  let elapsed = 0; const total = phase.holdDuration;
+  const tick = () => {
+    const ii = Math.min(Math.floor((elapsed / total) * (phase.instructions.length - 1)), phase.instructions.length - 1);
+    $('instruction-text').textContent = phase.instructions[ii];
+    const rem = total - elapsed;
+    $('phase-time-left').textContent = rem + 's';
+    $('phase-progress-label').textContent = `HOLD — ${rem}s remaining`;
+    $('progress-fill').style.width = (elapsed / total * 100) + '%';
+    $('breath-count').textContent = rem;
+    if (elapsed >= total) {
+      clearInterval(holdTimer);
+      $('ring-outer').classList.remove('pulsing');
+      $('breath-action').textContent = 'Recovery Breath'; $('breath-count').textContent = '';
+      $('instruction-text').textContent = 'Inhale deeply and hold for 15 seconds...';
+      animateCircle(1.2, 2);
+      phaseTimer = setTimeout(() => nextPhase(), 5000); return;
+    }
+    elapsed++;
+  };
+  tick(); holdTimer = setInterval(tick, 1000);
+}
+
+function runCoherenceRound(phase) {
+  if (currentRound >= phase.rounds) { nextPhase(); return; }
+  const ii = Math.min(Math.floor((currentRound / phase.rounds) * phase.instructions.length), phase.instructions.length - 1);
+  $('instruction-text').textContent = phase.instructions[ii];
+  buildDots(phase.rounds, currentRound);
+  $('phase-progress-label').textContent = `BREATH ${currentRound + 1} OF ${phase.rounds}`;
+  let c = phase.inhale;
+  $('breath-action').textContent = 'Inhale'; $('breath-count').textContent = Math.ceil(c);
+  animateCircle(1.15, phase.inhale);
+  const iT = setInterval(() => {
+    c -= 0.1; $('breath-count').textContent = Math.ceil(Math.max(0, c));
+    if (c <= 0) {
+      clearInterval(iT);
+      let ec = phase.exhale;
+      $('breath-action').textContent = 'Exhale'; $('breath-count').textContent = Math.ceil(ec);
+      animateCircle(0.85, phase.exhale);
+      $('progress-fill').style.width = ((currentRound + 1) / phase.rounds * 100) + '%';
+      const eT = setInterval(() => {
+        ec -= 0.1; $('breath-count').textContent = Math.ceil(Math.max(0, ec));
+        if (ec <= 0) { clearInterval(eT); currentRound++; runCoherenceRound(phase); }
+      }, 100);
+    }
+  }, 100);
+}
+
+// ── PRIMING ──
+function buildPrimingLines() {
+  const body = $('priming-body'); body.innerHTML = '';
+  PRIMING_LINES.forEach((item, i) => {
+    if (item.divider) {
+      const hr = document.createElement('hr'); hr.className = 'priming-divider'; body.appendChild(hr); return;
+    }
+    const p = document.createElement('p');
+    p.className = 'priming-line ' + (item.cls || '');
+    p.id = 'pline-' + i; body.appendChild(p);
+  });
+}
+
+function getLineText(item) {
+  if (item.nameSlot) {
+    const name = ($('caller-name').value || '').trim();
+    return item.text.replace('__NAME__', name || '___________');
+  }
+  return item.text;
+}
+
+function setSpeed(ms, btn) {
+  primingSpeed = ms;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active-speed'));
+  btn.classList.add('active-speed');
+}
+
+function startPriming() {
+  $('btn-begin-priming').style.display = 'none';
+  $('btn-pause').style.display = 'inline-block';
+  primingIdx = -1; primingPaused = false;
+  document.querySelectorAll('.priming-line').forEach(el => { el.classList.remove('active','past'); el.textContent = ''; });
+  advancePriming();
+}
+
+function advancePriming() {
+  if (primingPaused) return;
+  primingIdx++;
+  while (primingIdx < PRIMING_LINES.length && PRIMING_LINES[primingIdx].divider) primingIdx++;
+  if (primingIdx >= PRIMING_LINES.length) { showEndScreen(); return; }
+  const item = PRIMING_LINES[primingIdx];
+  const el = $('pline-' + primingIdx);
+  if (!el) { advancePriming(); return; }
+  document.querySelectorAll('.priming-line.active').forEach(e => { e.classList.remove('active'); e.classList.add('past'); });
+  el.textContent = getLineText(item);
+  el.classList.add('active');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const isBig = (item.cls || '').includes('big-line');
+  primingTimeout = setTimeout(advancePriming, isBig ? primingSpeed * 1.4 : primingSpeed);
+}
+
+function togglePause() {
+  primingPaused = !primingPaused;
+  $('btn-pause').textContent = primingPaused ? 'Resume' : 'Pause';
+  if (!primingPaused) advancePriming();
+}
+
+function showEndScreen() {
+  showScreen('screen-end');
+  const name = ($('caller-name').value || '').trim();
+  $('name-reveal').textContent = name ? `Let ${name} in. 🔥` : 'Let them in. 🔥';
+  ['aff1','aff2','aff3','aff4'].forEach((id, i) => setTimeout(() => $(id).classList.add('lit'), i * 600 + 400));
+}
+
+function resetAll() {
+  clearAllTimers(); primingIdx = -1; primingPaused = false;
+  document.querySelectorAll('.affirmation').forEach(a => a.classList.remove('lit'));
+  currentPhaseIdx = 0; $('caller-name').value = '';
+  $('btn-begin-priming').style.display = 'inline-block';
+  $('btn-pause').style.display = 'none';
+  showScreen('screen-start');
+}
+</script>
+</body>
+</html>
